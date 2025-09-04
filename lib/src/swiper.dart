@@ -30,11 +30,104 @@ const int kMiddleValue = 1000000000;
 enum SwiperLayout {
   DEFAULT,
   STACK,
+  STACK_REVERSE,
   TINDER,
   CUSTOM,
 }
 
 class Swiper extends StatefulWidget {
+  /// If set true , the pagination will display 'outer' of the 'content' container.
+  final bool outer;
+
+  /// Inner item height, this property is valid if layout=STACK or layout=TINDER or LAYOUT=CUSTOM,
+  final double? itemHeight;
+
+  /// Inner item width, this property is valid if layout=STACK or layout=TINDER or LAYOUT=CUSTOM,
+  final double? itemWidth;
+
+  // height of the inside container,this property is valid when outer=true,otherwise the inside container size is controlled by parent widget
+  final double? containerHeight;
+
+  // width of the inside container,this property is valid when outer=true,otherwise the inside container size is controlled by parent widget
+  final double? containerWidth;
+
+  /// Build item on index
+  final IndexedWidgetBuilder? itemBuilder;
+
+  /// Support transform like Android PageView did
+  /// `itemBuilder` and `transformItemBuilder` must have one not null
+  final PageTransformer? transformer;
+
+  /// count of the display items
+  final int itemCount;
+
+  final ValueChanged<int>? onIndexChanged;
+
+  ///auto play config
+  final bool autoplay;
+
+  ///Duration of the animation between transactions (in millisecond).
+  final int autoplayDelay;
+
+  ///disable auto play when interaction
+  final bool autoplayDisableOnInteraction;
+
+  ///auto play transition duration (in millisecond)
+  final int duration;
+
+  ///horizontal/vertical
+  final Axis scrollDirection;
+
+  ///left/right for Stack Layout
+  final AxisDirection axisDirection;
+
+  ///transition curve
+  final Curve curve;
+
+  /// Set to false to disable continuous loop mode.
+  final bool loop;
+
+  ///Index number of initial slide.
+  ///If not set , the `Swiper` is 'uncontrolled', which means manage index by itself
+  ///If set , the `Swiper` is 'controlled', which means the index is fully managed by parent widget.
+  final int? index;
+
+  ///Called when tap
+  final SwiperOnTap? onTap;
+
+  ///The swiper pagination plugin
+  final SwiperPlugin? pagination;
+
+  ///the swiper control button plugin
+  final SwiperPlugin? control;
+
+  ///other plugins, you can custom your own plugin
+  final List<SwiperPlugin>? plugins;
+
+  ///
+  final SwiperController? controller;
+
+  final ScrollPhysics? physics;
+
+  ///
+  final double viewportFraction;
+
+  /// Build in layouts
+  final SwiperLayout layout;
+
+  /// this value is valid when layout == SwiperLayout.CUSTOM
+  final CustomLayoutOption? customLayoutOption;
+
+  // This value is valid when viewportFraction is set and < 1.0
+  final double? scale;
+
+  // This value is valid when viewportFraction is set and < 1.0
+  final double? fade;
+
+  final PageIndicatorLayout indicatorLayout;
+
+  final bool allowImplicitScrolling;
+
   const Swiper({
     this.itemBuilder,
     this.indicatorLayout = PageIndicatorLayout.NONE,
@@ -154,98 +247,6 @@ class Swiper extends StatefulWidget {
         },
         itemCount: children.length,
       );
-
-  /// If set true , the pagination will display 'outer' of the 'content' container.
-  final bool outer;
-
-  /// Inner item height, this property is valid if layout=STACK or layout=TINDER or LAYOUT=CUSTOM,
-  final double? itemHeight;
-
-  /// Inner item width, this property is valid if layout=STACK or layout=TINDER or LAYOUT=CUSTOM,
-  final double? itemWidth;
-
-  // height of the inside container,this property is valid when outer=true,otherwise the inside container size is controlled by parent widget
-  final double? containerHeight;
-
-  // width of the inside container,this property is valid when outer=true,otherwise the inside container size is controlled by parent widget
-  final double? containerWidth;
-
-  /// Build item on index
-  final IndexedWidgetBuilder? itemBuilder;
-
-  /// Support transform like Android PageView did
-  /// `itemBuilder` and `transformItemBuilder` must have one not null
-  final PageTransformer? transformer;
-
-  /// count of the display items
-  final int itemCount;
-
-  final ValueChanged<int>? onIndexChanged;
-
-  ///auto play config
-  final bool autoplay;
-
-  ///Duration of the animation between transactions (in millisecond).
-  final int autoplayDelay;
-
-  ///disable auto play when interaction
-  final bool autoplayDisableOnInteraction;
-
-  ///auto play transition duration (in millisecond)
-  final int duration;
-
-  ///horizontal/vertical
-  final Axis scrollDirection;
-
-  ///left/right for Stack Layout
-  final AxisDirection axisDirection;
-
-  ///transition curve
-  final Curve curve;
-
-  /// Set to false to disable continuous loop mode.
-  final bool loop;
-
-  ///Index number of initial slide.
-  ///If not set , the `Swiper` is 'uncontrolled', which means manage index by itself
-  ///If set , the `Swiper` is 'controlled', which means the index is fully managed by parent widget.
-  final int? index;
-
-  ///Called when tap
-  final SwiperOnTap? onTap;
-
-  ///The swiper pagination plugin
-  final SwiperPlugin? pagination;
-
-  ///the swiper control button plugin
-  final SwiperPlugin? control;
-
-  ///other plugins, you can custom your own plugin
-  final List<SwiperPlugin>? plugins;
-
-  ///
-  final SwiperController? controller;
-
-  final ScrollPhysics? physics;
-
-  ///
-  final double viewportFraction;
-
-  /// Build in layouts
-  final SwiperLayout layout;
-
-  /// this value is valid when layout == SwiperLayout.CUSTOM
-  final CustomLayoutOption? customLayoutOption;
-
-  // This value is valid when viewportFraction is set and < 1.0
-  final double? scale;
-
-  // This value is valid when viewportFraction is set and < 1.0
-  final double? fade;
-
-  final PageIndicatorLayout indicatorLayout;
-
-  final bool allowImplicitScrolling;
 
   static Swiper list<T>({
     PageTransformer? transformer,
@@ -387,8 +388,8 @@ abstract class _SwiperTimerMixin extends State<Swiper> {
     );
   }
 
-  Future<void> _onTimer(Timer timer) async {
-    return _controller.next(animation: true);
+  void _onTimer(Timer timer) {
+    _controller.next(animation: true);
   }
 
   void _stopAutoplay() {
@@ -472,11 +473,6 @@ class _SwiperState extends _SwiperTimerMixin {
     setState(() {
       _activeIndex = index;
     });
-
-    final event = _controller.event;
-    if ((event is MoveIndexControllerEvent) && (event.newIndex != index)) {
-      return;
-    }
     widget.onIndexChanged?.call(index);
   }
 
@@ -490,6 +486,21 @@ class _SwiperState extends _SwiperTimerMixin {
 
     if (widget.layout == SwiperLayout.STACK) {
       return _StackSwiper(
+        loop: widget.loop,
+        itemWidth: widget.itemWidth,
+        itemHeight: widget.itemHeight,
+        itemCount: widget.itemCount,
+        itemBuilder: itemBuilder,
+        index: _activeIndex,
+        curve: widget.curve,
+        duration: widget.duration,
+        onIndexChanged: _onIndexChanged,
+        controller: _controller,
+        scrollDirection: widget.scrollDirection,
+        axisDirection: widget.axisDirection,
+      );
+    } else if (widget.layout == SwiperLayout.STACK_REVERSE) {
+      return _StackReverseSwiper(
         loop: widget.loop,
         itemWidth: widget.itemWidth,
         itemHeight: widget.itemHeight,
@@ -689,22 +700,6 @@ class _SwiperState extends _SwiperTimerMixin {
 }
 
 abstract class _SubSwiper extends StatefulWidget {
-  const _SubSwiper({
-    Key? key,
-    required this.loop,
-    this.itemHeight,
-    this.itemWidth,
-    this.duration,
-    required this.curve,
-    this.itemBuilder,
-    required this.controller,
-    this.index,
-    required this.itemCount,
-    this.scrollDirection = Axis.horizontal,
-    this.axisDirection = AxisDirection.left,
-    this.onIndexChanged,
-  }) : super(key: key);
-
   final IndexedWidgetBuilder? itemBuilder;
   final int itemCount;
   final int? index;
@@ -717,6 +712,24 @@ abstract class _SubSwiper extends StatefulWidget {
   final bool loop;
   final Axis? scrollDirection;
   final AxisDirection? axisDirection;
+  final bool reversePan;
+
+  const _SubSwiper(
+      {Key? key,
+      required this.loop,
+      this.itemHeight,
+      this.itemWidth,
+      this.duration,
+      required this.curve,
+      this.itemBuilder,
+      required this.controller,
+      this.index,
+      required this.itemCount,
+      this.scrollDirection = Axis.horizontal,
+      this.axisDirection = AxisDirection.left,
+      this.onIndexChanged,
+      this.reversePan = false})
+      : super(key: key);
 
   @override
   State<StatefulWidget> createState();
@@ -799,6 +812,41 @@ class _StackSwiper extends _SubSwiper {
 
   @override
   State<StatefulWidget> createState() => _StackViewState();
+}
+
+class _StackReverseSwiper extends _SubSwiper {
+  const _StackReverseSwiper({
+    Key? key,
+    required Curve curve,
+    int? duration,
+    required SwiperController controller,
+    ValueChanged<int>? onIndexChanged,
+    double? itemHeight,
+    double? itemWidth,
+    IndexedWidgetBuilder? itemBuilder,
+    int? index,
+    required bool loop,
+    required int itemCount,
+    Axis? scrollDirection,
+    AxisDirection? axisDirection,
+  }) : super(
+            loop: loop,
+            key: key,
+            itemWidth: itemWidth,
+            itemHeight: itemHeight,
+            itemBuilder: itemBuilder,
+            curve: curve,
+            duration: duration,
+            controller: controller,
+            index: index,
+            onIndexChanged: onIndexChanged,
+            itemCount: itemCount,
+            scrollDirection: scrollDirection,
+            axisDirection: axisDirection,
+            reversePan: true);
+
+  @override
+  State<StatefulWidget> createState() => _StackReverseViewState();
 }
 
 class _TinderState extends _CustomLayoutStateBase<_TinderSwiper> {
@@ -967,13 +1015,92 @@ class _StackViewState extends _CustomLayoutStateBase<_StackSwiper> {
   }
 }
 
+class _StackReverseViewState
+    extends _CustomLayoutStateBase<_StackReverseSwiper> {
+  late List<double> scales;
+  late List<double> offsets;
+  late List<double> opacity;
+
+  void _updateValues() {
+    if (widget.scrollDirection == Axis.horizontal) {
+      final space = (_swiperWidth - widget.itemWidth!) / 2;
+      offsets = widget.axisDirection == AxisDirection.left
+          ? [-space, -space / 3 * 2, -space / 3, 0.0, _swiperWidth]
+          : [_swiperWidth, 0.0, -space / 3, -space / 3 * 2, -space];
+    } else {
+      final space = (_swiperHeight - widget.itemHeight!) / 2;
+      offsets = [-space, -space / 3 * 2, -space / 2, 0.0, _swiperHeight];
+    }
+  }
+
+  @override
+  void didUpdateWidget(_StackReverseSwiper oldWidget) {
+    _updateValues();
+    super.didUpdateWidget(oldWidget);
+  }
+
+  @override
+  void afterRender() {
+    super.afterRender();
+    final isRightSide = widget.axisDirection == AxisDirection.right;
+
+    //length of the values array below
+    _animationCount = 5;
+
+    //Array below this line, '0' index is 1.0, which is the first item show in swiper.
+    _startIndex = isRightSide ? -1 : -2;
+    scales =
+        isRightSide ? [1.0, 1.0, 0.9, 0.8, 0.7] : [0.7, 0.8, 0.9, 1.0, 1.0];
+    opacity =
+        isRightSide ? [1.0, 1.0, 1.0, 0.5, 0.0] : [0.0, 0.5, 1.0, 1.0, 1.0];
+
+    _updateValues();
+  }
+
+  @override
+  Widget _buildItem(int i, int realIndex, double animationValue) {
+    final s = _getValue(scales, animationValue, i);
+    final f = _getValue(offsets, animationValue, i);
+    final o = _getValue(opacity, animationValue, i);
+
+    final offset = widget.scrollDirection == Axis.horizontal
+        ? widget.axisDirection == AxisDirection.left
+            ? Offset(f, 0.0)
+            : Offset(-f, 0.0)
+        : Offset(0.0, -f);
+
+    final alignment = widget.scrollDirection == Axis.horizontal
+        ? widget.axisDirection == AxisDirection.left
+            ? Alignment.centerLeft
+            : Alignment.centerRight
+        : Alignment.bottomCenter;
+
+    return Opacity(
+      opacity: o,
+      child: Transform.translate(
+        key: ValueKey<int>(_currentIndex + i),
+        offset: offset,
+        child: Transform.scale(
+          scale: s,
+          alignment: alignment,
+          child: SizedBox(
+            width: widget.itemWidth ?? double.infinity,
+            height: widget.itemHeight ?? double.infinity,
+            child: widget.itemBuilder!(context, realIndex),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class ScaleAndFadeTransformer extends PageTransformer {
+  final double? _scale;
+  final double? _fade;
+
   ScaleAndFadeTransformer({double? fade = 0.3, double? scale = 0.8})
       : _fade = fade,
         _scale = scale;
-
-  final double? _scale;
-  final double? _fade;
 
   @override
   Widget transform(Widget child, TransformInfo info) {

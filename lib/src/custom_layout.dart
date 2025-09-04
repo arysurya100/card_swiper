@@ -101,12 +101,8 @@ abstract class _CustomLayoutStateBase<T extends _SubSwiper> extends State<T>
     final animationValue = _animation.value;
 
     for (var i = 0; i < _animationCount! && widget.itemCount > 0; ++i) {
-      final itemIndex = _currentIndex + i + _startIndex;
-      if (!widget.loop && (itemIndex >= widget.itemCount || itemIndex < 0)) {
-        continue;
-      }
-
-      var realIndex = itemIndex % widget.itemCount;
+      var realIndex = _currentIndex + i + _startIndex;
+      realIndex = realIndex % widget.itemCount;
       if (realIndex < 0) {
         realIndex += widget.itemCount;
       }
@@ -188,7 +184,7 @@ abstract class _CustomLayoutStateBase<T extends _SubSwiper> extends State<T>
     return res;
   }
 
-  Future<void> _onController() async {
+  void _onController() {
     final controller = widget.controller;
     final event = controller.event;
     if (event is StepBasedIndexControllerEvent) {
@@ -198,34 +194,33 @@ abstract class _CustomLayoutStateBase<T extends _SubSwiper> extends State<T>
         loop: widget.loop,
         reverse: false,
       );
-      if (_currentIndex == newIndex) return;
-      return _move(event.targetPosition, nextIndex: newIndex);
+      _move(event.targetPosition, nextIndex: newIndex);
     } else if (event is MoveIndexControllerEvent) {
-      final newIndex = _getProperNewIndex(event.newIndex);
-      if (_currentIndex == newIndex) return;
-      return _move(event.targetPosition, nextIndex: newIndex);
+      _move(
+        event.targetPosition,
+        nextIndex: _getProperNewIndex(event.newIndex),
+      );
     }
   }
 
-  Future<void> _onPanEnd(DragEndDetails details) async {
+  void _onPanEnd(DragEndDetails details) {
     if (_lockScroll) return;
 
     final velocity = widget.scrollDirection == Axis.horizontal
         ? details.velocity.pixelsPerSecond.dx
         : details.velocity.pixelsPerSecond.dy;
-
     if (_animationController.value >= 0.75 || velocity > 500.0) {
       if (_currentIndex <= 0 && !widget.loop) {
-        return _move(0.5);
+        return;
       }
-      return _move(1.0, nextIndex: _currentIndex - 1);
+      _move(0.0, nextIndex: _currentIndex + 1);
     } else if (_animationController.value < 0.25 || velocity < -500.0) {
       if (_currentIndex >= widget.itemCount - 1 && !widget.loop) {
-        return _move(0.5);
+        return;
       }
-      return _move(0.0, nextIndex: _currentIndex + 1);
+      _move(1.0, nextIndex: _currentIndex - 1);
     } else {
-      return _move(0.5);
+      _move(0.5);
     }
   }
 
@@ -239,18 +234,15 @@ abstract class _CustomLayoutStateBase<T extends _SubSwiper> extends State<T>
 
   void _onPanUpdate(DragUpdateDetails details) {
     if (_lockScroll) return;
-    var value = _currentValue +
+    var value = _currentValue -
         ((widget.scrollDirection == Axis.horizontal
                     ? details.globalPosition.dx
                     : details.globalPosition.dy) -
                 _currentPos) /
             _swiperWidth /
-            2;
+            3;
     // no loop ?
     if (!widget.loop) {
-      if (widget.itemCount == 1) {
-        value = 0.5;
-      }
       if (_currentIndex >= widget.itemCount - 1) {
         if (value < 0.5) {
           value = 0.5;
@@ -299,20 +291,20 @@ Offset _getOffsetValue(List<Offset> values, double animationValue, int index) {
 }
 
 abstract class TransformBuilder<T> {
-  TransformBuilder({required this.values});
-
   final List<T> values;
+
+  TransformBuilder({required this.values});
 
   Widget build(int i, double animationValue, Widget widget);
 }
 
 class ScaleTransformBuilder extends TransformBuilder<double> {
+  final Alignment alignment;
+
   ScaleTransformBuilder({
     required List<double> values,
     this.alignment = Alignment.center,
   }) : super(values: values);
-
-  final Alignment alignment;
 
   @override
   Widget build(int i, double animationValue, Widget widget) {
@@ -364,11 +356,11 @@ class TranslateTransformBuilder extends TransformBuilder<Offset> {
 }
 
 class CustomLayoutOption {
-  CustomLayoutOption({this.stateCount, required this.startIndex});
-
-  final List<TransformBuilder<dynamic>> builders = [];
+  final List<TransformBuilder> builders = [];
   final int startIndex;
   final int? stateCount;
+
+  CustomLayoutOption({this.stateCount, required this.startIndex});
 
   void addOpacity(List<double> values) {
     builders.add(OpacityTransformBuilder(values: values));
@@ -388,6 +380,8 @@ class CustomLayoutOption {
 }
 
 class _CustomLayoutSwiper extends _SubSwiper {
+  final CustomLayoutOption option;
+
   const _CustomLayoutSwiper({
     required this.option,
     double? itemWidth,
@@ -415,8 +409,6 @@ class _CustomLayoutSwiper extends _SubSwiper {
             itemCount: itemCount,
             controller: controller,
             scrollDirection: scrollDirection);
-
-  final CustomLayoutOption option;
 
   @override
   State<StatefulWidget> createState() {

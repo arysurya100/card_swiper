@@ -2,20 +2,10 @@ import 'package:card_swiper/card_swiper.dart';
 import 'package:flutter/material.dart';
 
 class SwiperControl extends SwiperPlugin {
-  const SwiperControl({
-    this.iconPrevious = Icons.arrow_back_ios,
-    this.iconNext = Icons.arrow_forward_ios,
-    this.color,
-    this.disableColor,
-    this.key,
-    this.size = 30.0,
-    this.padding = const EdgeInsets.all(5.0),
-  });
-
   ///IconData for previous
   final IconData iconPrevious;
 
-  ///iconData for next
+  ///iconData fopr next
   final IconData iconNext;
 
   ///icon size
@@ -32,20 +22,30 @@ class SwiperControl extends SwiperPlugin {
 
   final Key? key;
 
+  const SwiperControl({
+    this.iconPrevious = Icons.arrow_back_ios,
+    this.iconNext = Icons.arrow_forward_ios,
+    this.color,
+    this.disableColor,
+    this.key,
+    this.size = 30.0,
+    this.padding = const EdgeInsets.all(5.0),
+  });
+
   Widget buildButton({
     required SwiperPluginConfig? config,
     required Color color,
-    required IconData iconData,
+    required IconData iconDaga,
     required int quarterTurns,
     required bool previous,
   }) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () async {
+      onTap: () {
         if (previous) {
-          await config!.controller.previous(animation: true);
+          config!.controller.previous(animation: true);
         } else {
-          await config!.controller.next(animation: true);
+          config!.controller.next(animation: true);
         }
       },
       child: Padding(
@@ -53,7 +53,7 @@ class SwiperControl extends SwiperPlugin {
           child: RotatedBox(
               quarterTurns: quarterTurns,
               child: Icon(
-                iconData,
+                iconDaga,
                 semanticLabel: previous ? 'Previous' : 'Next',
                 size: size,
                 color: color,
@@ -88,14 +88,14 @@ class SwiperControl extends SwiperPlugin {
           buildButton(
             config: config,
             color: prevColor,
-            iconData: iconPrevious,
+            iconDaga: iconPrevious,
             quarterTurns: 0,
             previous: true,
           ),
           buildButton(
             config: config,
             color: nextColor,
-            iconData: iconNext,
+            iconDaga: iconNext,
             quarterTurns: 0,
             previous: false,
           )
@@ -109,14 +109,14 @@ class SwiperControl extends SwiperPlugin {
           buildButton(
             config: config,
             color: prevColor,
-            iconData: iconPrevious,
+            iconDaga: iconPrevious,
             quarterTurns: -3,
             previous: true,
           ),
           buildButton(
             config: config,
             color: nextColor,
-            iconData: iconNext,
+            iconDaga: iconNext,
             quarterTurns: -3,
             previous: false,
           )
@@ -124,7 +124,9 @@ class SwiperControl extends SwiperPlugin {
       );
     }
 
-    return SizedBox.expand(
+    return SizedBox(
+      height: double.infinity,
+      width: double.infinity,
       child: child,
     );
   }
